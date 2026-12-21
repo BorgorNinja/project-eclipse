@@ -17,6 +17,7 @@
   var selected = null;
   var server = null;
   var localRec = null;
+  var combat = null; // M1 combat controller, one per Play session
   var rigs = {}; // playerId -> rig
   var rigPhase = {};
   var playerName = 'Builder';
@@ -180,6 +181,33 @@
     emit({ type: 'placeLoaded' });
     output('info', 'New place created (baseplate + spawn).');
   }
+  /* ---------------- M1 combat feedback ---------------- */
+  var killFeedEl = $('killFeed'), crosshairEl = $('crosshair'), hitTimer = null;
+  /* The local pistol shot: one hitscan ray from the camera along its view. */
+  function shootLocalPistol() {
+    if (!combat || !localRec || !renderer.camera) return null;
+    var cp = renderer.camera.position, fwd = { x: 0, y: 0, z: -1 };
+    if (renderer.camera.getWorldDirection) renderer.camera.getWorldDirection(fwd);
+    var res = combat.fire(localRec, { x: cp.x, y: cp.y, z: cp.z }, fwd, BF.Combat.WEAPONS.pistol);
+    if (res && res.target) flashHit(res.killed);
+    return res;
+  }
+  function flashHit(kill) {
+    if (!crosshairEl) return;
+    crosshairEl.classList.remove('hit', 'kill');
+    crosshairEl.classList.add(kill ? 'kill' : 'hit');
+    clearTimeout(hitTimer);
+    hitTimer = setTimeout(function () { crosshairEl.classList.remove('hit', 'kill'); }, kill ? 260 : 150);
+  }
+  function pushKillFeed(ev) {
+    if (!killFeedEl) return;
+    var row = document.createElement('div');
+    row.className = 'kf';
+    row.textContent = ev.killer + '  [' + ev.weapon + ']  ' + ev.victim;
+    killFeedEl.appendChild(row);
+    while (killFeedEl.children.length > 5) killFeedEl.removeChild(killFeedEl.firstChild);
+    setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 5000);
+  }
   function addBot() {
     if (!server) { output('warn', 'Start Play first (bots join a running server).'); return null; }
     var recs = server.attachBots ? server.attachBots(1) : null;
@@ -223,6 +251,7 @@
       gunSound('pistol_shot');
       spawnEjecta();
       if (shake) shake.impulse(receipt.recoil);
+      shootLocalPistol();
       return true;
     },
     reloadGun: function () { return weapon ? weapon.reload() : false; },
@@ -331,6 +360,8 @@
       // have a HumanoidRootPart; picking the first one drives the wrong HUD).
       try { game.LocalPlayerName = (playerName || 'Builder').slice(0, 20) || 'Builder'; } catch (e) {}
       if (botCount > 0 && server.attachBots) server.attachBots(botCount);
+      combat = BF.Combat && BF.Combat.create ? BF.Combat.create(server) : null;
+      if (combat) combat.onKill(pushKillFeed);
       if (BF.Scripts && BF.Scripts.stopAll) BF.Scripts.stopAll();
       if (BF.Scripts && BF.Scripts.runAll) {
         BF.Scripts.runAll(game);
@@ -372,6 +403,7 @@
     if (server && server.getPlayers) {
       server.getPlayers().slice().forEach(function (r) { try { server.removePlayer(r.id); } catch (e) {} });
     }
+    combat = null; if (killFeedEl) killFeedEl.innerHTML = '';
     server = null; localRec = null;
     clearRigs();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -452,6 +484,7 @@
               gunSound('pistol_shot');
               spawnEjecta();
               if (shake) shake.impulse(receipt.recoil);
+              shootLocalPistol();
             }
           }
           fireClickDetector();
@@ -794,7 +827,7 @@
     });
     Object.keys(rigs).forEach(function (k) {
       if (!alive[k]) {
-        var rig = rigs[delete rigs[k]]; delete rigPhase[k];
+        var rig = rigs[k]; delete rigs[k]; delete rigPhase[k];
         disposeRig(rig);
       }
     });
@@ -811,6 +844,7 @@
       while (acc >= STEP && steps < 5) {
         if (localRec && server && server.setInput) server.setInput(localRec.id, input);
         if (server && server.step) server.step(STEP);
+        if (combat) combat.update(STEP);
         if (BF.Physics && BF.Physics.stepParts) {
           var parts = getParts().filter(function (p) { return !p.Anchored && p.CanCollide !== false && !p._runtime; });
           var awake = [];

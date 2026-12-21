@@ -430,7 +430,10 @@ Server.prototype._findSpawnPos = function (rec) {
     var idx = 0;
     if (rec) { var ri = Math.floor(num(rec.respawnIndex, 0)); idx = ((ri % spawns.length) + spawns.length) % spawns.length; }
     var part = spawns[idx], p = readPos(part), s = readSize(part, makeVec(6, 1, 6));
-    return makeVec(p.x, p.y + (Math.abs(s.y) || 1) / 2 + 2.5 + 0.1, p.z);
+    /* M1: spread characters over the pad (golden-angle ring, inside a 6-stud pad)
+       so 10-12 bots do not stack on one spot. Spawn with no record stays centred. */
+    var k = rec ? num(rec.id, 0) : 0, ang = k * 2.399963, rad = Math.min(2.0, 0.8 * Math.sqrt(k));
+    return makeVec(p.x + Math.cos(ang) * rad, p.y + (Math.abs(s.y) || 1) / 2 + 2.5 + 0.1, p.z + Math.sin(ang) * rad);
   }
   return makeVec(0, 5, 0);
 };
