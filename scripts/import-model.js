@@ -2,19 +2,19 @@
 /*
  * BloxIt PMX 2.0 importer (build-time, zero npm dependencies).
  *
- *   node scripts/import-model.js --pmx /path/to/Mambo.pmx \
- *        --out assets/models/mambo.js --name Mambo
+ *   node scripts/import-model.js --pmx /path/to/character.pmx \
+ *        --out assets/models/character.js --name Character
  *
  * Reads a locally obtained MMD PMX model + its textures/ PNGs and emits ONE
- * self-contained classic script (`assets/models/mambo.js`) that assigns
+ * self-contained classic script (`assets/models/character.js`) that assigns
  * `BF.Models.<name>` in the `bloxit-model-1` format. Loadable via <script>
- * from file:// and from Electron's app.asar — no fetch, no CORS, no build
+ * from file:// — no fetch, no CORS, no build
  * step, no runtime dependency on the PMX file.
  *
  * The generated file is GITIGNORED and must never be committed or packed
  * into a release: PMX fan ports of commercial characters are not
  * redistributable. This tool is for local, personal playtesting only.
- * See docs/12-PMX-MODELS.md for attribution and licensing notes.
+ * See assets/models/README.md for licensing notes.
  *
  * PMX 2.0 layout reference (little-endian, `text` = int32 byteLength+bytes):
  *   "PMX " + float version + byte globalsCount + globals[8] + 4 texts
@@ -37,13 +37,13 @@ function arg(name, dflt) {
   return i >= 0 && i + 1 < args.length ? args[i + 1] : dflt;
 }
 const PMX = arg('pmx');
-const OUT = arg('out', 'assets/models/mambo.js');
-const NAME = arg('name', 'Mambo');
+const OUT = arg('out', 'assets/models/character.js');
+const NAME = arg('name', 'Character');
 const TEXDIR = arg('textures');
 const TARGET_HEIGHT = Number(arg('height', 5)) || 5;
 
 if (!PMX) {
-  console.error('[import-model] usage: node scripts/import-model.js --pmx <file.pmx> [--out assets/models/mambo.js] [--name Mambo]');
+  console.error('[import-model] usage: node scripts/import-model.js --pmx <file.pmx> [--out assets/models/character.js] [--name Character]');
   process.exit(2);
 }
 if (!fs.existsSync(PMX)) {
@@ -370,7 +370,7 @@ const asset = {
   format: 'bloxit-model-1',
   name: NAME, source: 'PMX ' + version + ' (local import)',
   license: 'Fan-ported commercial character: LOCAL PLAYTEST ONLY, NOT REDISTRIBUTABLE.',
-  credits: 'Model by cygames; port credit in PMX comment: ' + JSON.stringify(comment.replace(/\s+/g, ' ').trim()),
+  credits: 'Port credit from the PMX header comment: ' + JSON.stringify(comment.replace(/\s+/g, ' ').trim()),
   units: 'studs', up: 'y', forward: '+z', height: TARGET_HEIGHT, scale: S,
   vertexCount: V, indexCount: indexCount, boneCount: boneCount,
   arrays: {

@@ -5,7 +5,7 @@
  *
  * Client-only: draws the local player's hands (and an equipped pistol)
  * directly in front of the camera. Other players never see it — their
- * skinned Mambo rigs are rendered normally by the shared renderer. No DOM
+ * skinned rigs are rendered normally by the shared renderer. No DOM
  * at load time; all transforms are pure maths so Node tests can check them.
  */
 var BF = global.BF || (global.BF = {});

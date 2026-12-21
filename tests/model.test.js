@@ -1,7 +1,7 @@
 'use strict';
 /* BloxIt skinned-model tests: synthetic PMX importer round-trip, asset
    decoding/expansion, identity-pose skin maths and bone-name mapping.
-   CI-safe: never reads a real character model unless BLOXIT_PMX_LOCAL is set. */
+   CI-safe: never reads a real character model unless ECLIPSE_LOCAL_PMX is set. */
 var fs = require('fs');
 var path = require('path');
 var vm = require('vm');
@@ -145,8 +145,8 @@ var m2 = Models.boneMapping(rig, fakeAsset);
 assert.strictEqual(m2.canonToIndex.root, 0, 'root alias');
 assert.strictEqual(m2.canonToIndex.head, 2, 'head alias');
 assert.strictEqual(m2.canonToIndex.upperArmL, 3, 'arm alias');
-if (process.env.BLOXIT_PMX_LOCAL) {
-  var local = path.resolve(process.env.BLOXIT_PMX_LOCAL);
+if (process.env.ECLIPSE_LOCAL_PMX) {
+  var local = path.resolve(process.env.ECLIPSE_LOCAL_PMX);
   var outLocal = path.join(tmpDir, 'local.js');
   var rr = cp.spawnSync(process.execPath,
     [path.join(root, 'scripts', 'import-model.js'), '--pmx', local, '--out', outLocal, '--name', 'Local'],
@@ -188,7 +188,7 @@ if (process.env.BLOXIT_PMX_LOCAL) {
   assert.ok(Math.abs(uv0[2] - 0.3) < 1e-6, 'no morphs restores base UVs');
   console.log('ok 5 D/EX deform retargeting + UV expression morphs');
 })();
-console.log('ok 4 bone-name mapping (JP/EN aliases)' + (process.env.BLOXIT_PMX_LOCAL ? ' + local PMX' : ' (local PMX skipped)'));
+console.log('ok 4 bone-name mapping (JP/EN aliases)' + (process.env.ECLIPSE_LOCAL_PMX ? ' + local PMX' : ' (local PMX skipped)'));
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
 /* (6) two-handed aim pose */

@@ -1,10 +1,9 @@
-/* BloxIt player-side UI (Studio UI lives in studio.css) */
+/* Project Eclipse player-side UI */
 * { margin:0; padding:0; box-sizing:border-box; }
 html,body { width:100%; height:100%; overflow:hidden; background:#0d1117; font-family:'Segoe UI',Arial,Helvetica,sans-serif; color:#e8ecf1; }
 #app { position:fixed; inset:0; }
 #viewport { position:absolute; inset:0; overflow:hidden; background:#87b5e5; }
 #viewport canvas { display:block; image-rendering:pixelated; }
-#studioMount { position:absolute; inset:0; pointer-events:none; }
 .hidden { display:none !important; }
 button { font-family:inherit; }
 input,select { font-family:inherit; }
@@ -23,13 +22,9 @@ input,select { font-family:inherit; }
 .bigBtn:active { transform:scale(.98); }
 .bigBtn.play { background:linear-gradient(#38e08a,#0ea85c); }
 .bigBtn.bots { background:linear-gradient(#5ea8ff,#2b6fe0); }
-.bigBtn.studio { background:linear-gradient(#ffb347,#e07f1f); }
-.bigBtn.creator { background:linear-gradient(#c86bff,#8b3fe0); }
-.bigBtn.creator small { font-size:12px; font-weight:700; opacity:.85; }
 .optsRow { display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center; align-items:center; margin:18px 0 6px; font-size:13px; color:#b9c9dd; }
 .optsRow select { background:#0c1220; color:#fff; border:1px solid #33465f; border-radius:6px; padding:5px 8px; }
 .optsRow .chk { display:flex; align-items:center; gap:6px; cursor:pointer; }
-.savedNote { color:#19d67c; font-size:13px; margin-top:8px; }
 .controlsGrid { margin-top:16px; text-align:left; font-size:12.5px; line-height:1.65; color:#9fb4cc; background:rgba(8,13,22,.7); border:1px solid #263650; border-radius:10px; padding:10px 14px; }
 .controlsGrid b { color:#ffd76a; }
 .startError { color:#ff7b7b; font-size:13px; margin-top:10px; min-height:16px; white-space:pre-wrap; }

@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "bloxit-engine",
+      "asset": "BloxIt engine: js/, css/, index.html, tests/, scripts/import-*.js",
+      "source": "https://github.com/BorgorNinja/BloxIt (forked at fe4e837)",
+      "license": "MIT",
+      "status": "approved",
+      "credit": "BloxIt by BorgorNinja. The MIT notice stays in LICENSE."
+    },
+    {
+      "id": "placeholder-operator",
+      "asset": "assets/operators/placeholder/ (generated test rig)",
+      "source": "scripts/make-placeholder-operator.js in this repo",
+      "license": "Project-owned",
+      "status": "approved",
+      "credit": "No third-party content"
+    },
+    {
+      "id": "operator-sculpts",
+      "asset": "Five operator sculpts: Aoi, Hana, Rina, Yuzuki, Sora",
+      "source": "Owner's own Blender sculpts (not yet delivered)",
+      "license": "Project-owned",
+      "status": "pending",
+      "credit": "Pending delivery and sign-off"
+    },
+    {
+      "id": "concept-art",
+      "asset": "Concept sheets and cover (UUID-named files in Pictures/)",
+      "source": "Image generator output",
+      "license": "TBD",
+      "status": "pending",
+      "credit": "Not shipped in the game. Check the generator's terms before any public use"
+    },
+    {
+      "id": "pistol-placeholder",
+      "asset": "assets/models/pistol.js (local only, gitignored)",
+      "source": "vinish.dev, 9mm pistol",
+      "license": "CC-BY-4.0",
+      "status": "local-only",
+      "credit": "9mm pistol by vinish.dev, CC BY 4.0. Credit required if it ever ships. Replaced by a Project Eclipse gun by M2"
+    },
+    {
+      "id": "mixamo-clips",
+      "asset": "Mixamo rifle clips (aim, shoot, reload), planned for M2",
+      "source": "Adobe Mixamo",
+      "license": "TBD",
+      "status": "pending",
+      "credit": "Confirm embedded-use terms in the Work profile before shipping"
+    },
+    {
+      "id": "quaternius-animations",
+      "asset": "Quaternius Universal Animation Library (locomotion), planned for M2",
+      "source": "Quaternius",
+      "license": "CC0-1.0",
+      "status": "pending",
+      "credit": "Listed as CC0. Confirm before shipping"
+    },
+    {
+      "id": "mambo-excluded",
+      "asset": "Mambo chibi PMX (fan port of a Cygames character)",
+      "source": "photon56 (DeviantArt) fan port; MichelezRose's Mambo 3D model (CC BY-NC 3.0)",
+      "license": "Not redistributable",
+      "status": "excluded",
+      "credit": "Never in the build. The validator rejects any matching file or reference"
+    }
+  ]
+}

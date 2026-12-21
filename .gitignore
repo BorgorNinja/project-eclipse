@@ -1,6 +1,5 @@
 node_modules/
 dist/
-*.bfplace
 *.log
 .DS_Store
 Thumbs.db
@@ -8,15 +7,14 @@ Thumbs.db
 .idea/
 *.swp
 
-# native build artifacts
-native/bloxit-native
-native/dist/
-
-# locally imported character models (fan-ported commercial art, never commit)
+# Local-only character and weapon imports. Fan-ported or third-party art is never committed.
 assets/models/*
 !assets/models/README.md
 *.pmx
 *.pmd
 *.vmd
-*.glb
 *.vrm
+*.glb
+
+# Operator packages are committed on purpose and checked by scripts/validate-assets.js.
+!assets/operators/**/*.glb

@@ -2,9 +2,7 @@
 
 The **Chibi Platformer** is a complete playable demo: jump 12 platforms
 (3 moving), grab 12 coins/gems, hit 3 checkpoints, reach the goal, dance on
-win. HUD shows coins/score/timer/deaths; Restart button resets. It appears
-as a bundled card in the Player app (`?mode=player`) and as a Studio
-Toolbox template; `BF.Templates.build('platformer', game)` builds it too.
+win. HUD shows coins/score/timer/deaths; Restart button resets. It is built by `BF.Templates.build('platformer', game)`; the menu does not list it.
 
 ## Play
 
@@ -13,7 +11,7 @@ Toolbox template; `BF.Templates.build('platformer', game)` builds it too.
 | WASD / arrows | move (camera-locked to world −Z by `Platformer.attach`) |
 | Space | jump (`jumpPower` 30, apex ≈ 7.5 studs) |
 | Shift | sprint |
-| **V** | toggle first-person (client-only hands + pistol viewmodel) |
+| **V** | toggle first-person (client-only pistol viewmodel; no hands drawn) |
 | **G** | equip / holster the pistol (independent of pickup) |
 | Click (first person, equipped) | fire (flash, sparks, smoke, intense damped camera shake; aim unchanged) |
 | **R** | reload (15 rounds, ~1.35 s, auto-reload when empty) |
@@ -35,7 +33,6 @@ platform-carry authority.
 | `js/rig.js` | `BF.Rig`: canonical 32-bone chibi skeleton, `bloxit-rig-1` validator, FK, sparse clips (idle/walk/jump/dance), blending animator, verlet cloth rig on `BF.Sim`, glTF/GLB bone-name retargeting |
 | `js/platformer.js` | `BF.Platformer`: `bloxit-platformer-1` level, pure rules, Part/Script/GUI builders, model slot, host glue |
 | `js/templates.js` | `build('platformer')` case (template `list` unchanged) |
-| `js/selector.js` | bundled card + `🎀 Load rig JSON…` button |
 | `js/main.js` | `engine.setCamera` + `BF.Platformer.attach(engine)` |
 | `assets/rigs/chibi-placeholder.rig.json` | reference rig (JSON.stringify of `Rig.placeholder()`) |
 
@@ -44,11 +41,10 @@ The generated Scripts pass `BF.Scripts.compileCheck`; no DOM/fetch use.
 
 ## First-person viewmodel & pistol (client-only)
 
-`js/viewmodel.js` (`BF.ViewModel`) draws the local player's hands and an
-equipped pistol in front of the camera. It is strictly client-side: the
-local skinned Mambo rig is hidden only for the local renderer, while remote
-players keep their full Mambo rigs. Hands are procedural skin-tone/sleeve
-blocks, the pistol is a small box model (frame, slide, grip, sight); camera-
+`js/viewmodel.js` (`BF.ViewModel`) draws an equipped pistol in front of the camera (gun-only; no hands).
+It is strictly client-side: the
+local skinned rig is hidden only for the local renderer, while remote
+players keep their full rigs. The pistol is a small box model (frame, slide, grip, sight); camera-
 relative offsets keep them aligned when looking up/down, with walking bob,
 look sway and firing recoil (depth is cleared before the viewmodel pass, so
 hands/gun occlude each other correctly but never clip into the world).
@@ -58,14 +54,14 @@ emits an `equip` event; `Platformer.equipGun(true)` / `toggleGun()` /
 `hasGun()` / `onGunChange()` are sandbox globals. **G** equips/holsters
 independently of pickup. In third person the pistol parts are placed by
 `main.js` from the **rendered skinned right hand** (`rig.handWorld()`), the
-single source of truth that also skins Mambo — no floating gun. In first
+single source of truth that also skins the character — no floating gun. In first
 person the same gun is a camera-anchored viewmodel. Restart/Stop reset the
 equip state.
 
-**Two-handed grip:** when equipped, `main.js` calls `rig.setAimPose(true)`
-and the skinned Mambo blends both arms into a two-handed pistol hold over
-0.15 s (`BF.Models.AIM_POSE`, verified against the real PMX FK so hands land
-in front of the oversized head). The gun follows `rig.handWorld('handR')` —
+**Aim pose:** when equipped, `main.js` calls `rig.setAimPose(true)`
+and the skinned rig blends its right arm into a one-handed pistol hold over
+0.15 s (`BF.Models.AIM_POSE`, verified against the real PMX FK). The left arm
+relaxes; two-handed IK to the foregrip is a planned upgrade. The gun follows `rig.handWorld('handR')` —
 including its bone **axes** — with a π-flip about the hand X axis so the
 gun's up is world up and the grip drops into the palm (verified: grip center
 ≈0.05 studs from the hand bone). While right-mouse aiming in third person
@@ -160,7 +156,7 @@ canonical skeleton (`Rig.mapExternalBones`, `Rig.fromGLTF`, `Rig.fromGLB`).
 
 **Swappable today:** skeleton/animation/cloth data + bone-name retargeting
 (`🎀 Load rig JSON…`). **Not imported:** skinned meshes, textures, morphs,
-IK, VRM spring bones — for that see `docs/12-PMX-MODELS.md` (local PMX
+IK, VRM spring bones — for that see `scripts/import-model.js` (local PMX
 importer + CPU skinning path).
 
 ## Tests

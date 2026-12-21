@@ -24,10 +24,8 @@
  *   5. Verlet  — ropes and cloth from distance constraints, pinned ends,
  *                floor/grid collision. Great first soft-body toy.
  *
- * The C++ native engine (native/bloxit_sim.hpp) mirrors layers 1-4 with the
- * same constants and rules, so a world behaves the same in the browser,
- * in Electron, and in the standalone bloxit-native binary. Grid
- * serialisation ({format:'bloxit-grid-1'}) is shared between them.
+ * The C++ native mirror was removed in Project Eclipse. Grid serialisation
+ * ({format:'bloxit-grid-1'}) is unchanged.
  *
  * Units follow the rest of the engine: studs, seconds, default gravity
  * 60 studs/s^2 (BF.Physics.DEFAULT_GRAVITY). Densities are kg/m^3-like:

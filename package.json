@@ -1,28 +1,17 @@
 {
-  "name": "bloxit",
-  "version": "1.0.0",
+  "name": "project-eclipse",
+  "version": "0.1.0",
   "private": true,
-  "description": "BloxIt - build & play browser game engine, shipped as the BloxItPlayer and BloxItStudio Windows desktop apps (one master BloxIt-Setup.exe installer).",
-  "main": "apps/player/main.js",
+  "description": "Project Eclipse: a free, browser-only anime-operator FPS built on BloxIt (MIT).",
   "scripts": {
     "test": "node tests/run_all.js",
-    "start:player": "electron apps/player/main.js",
-    "start:studio": "electron apps/studio/main.js",
-    "desktop:icons": "node scripts/make-icons.js",
-    "desktop:player": "electron-builder --config electron-builder.player.yml",
-    "desktop:studio": "electron-builder --config electron-builder.studio.yml",
-    "desktop:build": "node scripts/build-desktop.js",
-    "desktop:installer": "node scripts/build-desktop.js --installer",
-    "linux:player": "electron-builder --config electron-builder.player.yml --linux AppImage deb tar.gz --x64 --publish never",
-    "linux:studio": "electron-builder --config electron-builder.studio.yml --linux AppImage deb tar.gz --x64 --publish never",
-    "linux:build": "sh scripts/build-linux.sh",
-    "native": "make -C native bloxit-native",
-    "native:test": "make -C native test",
+    "validate": "node scripts/validate-assets.js",
+    "check": "npm test && npm run validate",
+    "placeholder": "node scripts/make-placeholder-operator.js",
     "import:model": "node scripts/import-model.js",
     "import:glb": "node scripts/import-glb.js"
   },
-  "devDependencies": {
-    "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+  "engines": {
+    "node": ">=20"
   }
 }

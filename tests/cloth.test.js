@@ -101,17 +101,15 @@ cloth.chains.forEach(function (c) {
 });
 console.log('ok 4 wind stress: finite points, pinned roots');
 
-/* (5) optional real-asset derivation (skipped in CI) */
-if (process.env.BLOXIT_PMX_LOCAL) {
-  var realPath = path.join(root, 'assets', 'models', 'mambo.js');
+/* (5) optional real-asset derivation (skipped in CI; set ECLIPSE_LOCAL_MODEL to a local model .js) */
+if (process.env.ECLIPSE_LOCAL_MODEL) {
+  var realPath = path.resolve(process.env.ECLIPSE_LOCAL_MODEL);
   if (fs.existsSync(realPath)) {
-    vm.runInContext(fs.readFileSync(realPath, 'utf8'), sandbox, { filename: 'mambo.js' });
-    var real = BF.Models.Mambo, rs = Cloth.deriveChains(real);
-    assert.ok(rs.filter(function (s) { return s.kind === 'cape'; }).length >= 4, 'real cape chains');
-    assert.ok(rs.filter(function (s) { return s.kind === 'hair'; }).length >= 6, 'real hair chains');
-    console.log('ok 5b real PMX: ' + rs.length + ' chains (' +
+    vm.runInContext(fs.readFileSync(realPath, 'utf8'), sandbox, { filename: path.basename(realPath) });
+    var real = BF.Models[BF.Models.assetNames()[0]], rs = Cloth.deriveChains(real);
+    console.log('ok 5b local model: ' + rs.length + ' chains (' +
       rs.reduce(function (n, s) { return n + s.bones.length; }, 0) + ' bones)');
   }
 }
-console.log('ok 5 optional real-asset check' + (process.env.BLOXIT_PMX_LOCAL ? '' : ' (skipped)'));
+console.log('ok 5 optional real-asset check' + (process.env.ECLIPSE_LOCAL_MODEL ? '' : ' (skipped)'));
 console.log('ALL CLOTH TESTS PASSED');

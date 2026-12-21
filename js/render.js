@@ -1464,7 +1464,7 @@ Renderer.prototype.pick = function (clientX, clientY) {
   }
   var rect = this.container.getBoundingClientRect();
   if (!rect || !rect.width || !rect.height) return null;
-  /* Tolerate canvas-relative coords too (studio.js pickAt subtracts the
+  /* Tolerate canvas-relative coords too (the removed Studio picker subtracted the
    * rect before calling): genuine client clicks inside the canvas are
    * always >= rect.left/top, so a smaller value must be relative. In
    * the shipped fullscreen layout the rect sits at 0,0 and the two
@@ -2167,7 +2167,7 @@ Renderer.prototype.render = function () {
   }
 
   /* Client-only first-person viewmodel (hands + pistol). Never replicated:
-     other players are drawn above as normal skinned Mambo rigs. */
+     other players are drawn above as normal skinned rigs. */
   if (this._viewModel && BF.ViewModel && BF.ViewModel.draw) {
     try {
       BF.ViewModel.draw(R, GLM, this._viewModel, {

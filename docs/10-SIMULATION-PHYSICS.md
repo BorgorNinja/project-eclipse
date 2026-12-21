@@ -1,9 +1,7 @@
 # Simulation physics — solids, liquids, gases (`js/sim.js`)
 
 `js/sim.js` is BloxIt’s unified simulation module (`BF.Sim`), loaded after
-`js/physics.js`. It is DOM-free (runs in Node tests, Electron, and — via
-the C++ mirror in `native/bloxit_sim.hpp` — in the standalone
-`bloxit-native` binary, with identical constants and rules).
+`js/physics.js`. It is DOM-free (runs in Node tests and in the browser).
 
 Units follow the engine: studs, seconds, default gravity **60 studs/s²**.
 Densities are water-relative (water = 1000): wood 600 floats, stone 2400
@@ -107,8 +105,7 @@ old age (pooled, never exceeds `max`).
 
 `Sim.createDemoScene({ origin })` builds a ready tank: stone basin,
 west water pool, sand pile, wood stack, gas pocket, and four bodies
-(floating crate, sinking rock, beach ball, buoy) — used by the Studio
-**Physics Lab** template, which visualises the grid on coarse 2-stud
+(floating crate, sinking rock, beach ball, buoy) — used by the **Physics Lab** template, which visualises the grid on coarse 2-stud
 parts while the script runs the sim. In scripts, `Sim` and `Physics`
 are sandbox globals (appended after `Enum`):
 
@@ -121,4 +118,4 @@ while (true) { scene.world.step(1/60); await wait(1/60); }
 
 Tests: `node tests/sim.test.js` (includes an end-to-end run of the
 Physics Lab template script through the real scheduler);
-`./native/bloxit-native --selftest` covers the C++ mirror.
+The native C++ mirror was dropped in Project Eclipse.

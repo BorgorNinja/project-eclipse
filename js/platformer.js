@@ -461,7 +461,7 @@ Platformer.mainSource = function (lvl) {
     '      sp.Position = new Vector3(ev.x, ev.y, ev.z); sp.Anchored = true;',
     '      if (msgLbl) msgLbl.Text = "Checkpoint!";',
     '    }',
-    '    if (ev.type === "win") { anim.play("dance"); if (winLbl) winLbl.Visible = true; if (msgLbl) msgLbl.Text = "You win! Mambo dance time!"; print("You reached the goal! Dance!"); }',
+    '    if (ev.type === "win") { anim.play("dance"); if (winLbl) winLbl.Visible = true; if (msgLbl) msgLbl.Text = "You win! Dance time!"; print("You reached the goal! Dance!"); }',
     '    if (ev.type === "timeup" || ev.type === "death") { if (hum && hum.TakeDamage) hum.TakeDamage(100); }',
     '  }',
     '  if (root && p.y < level.bounds.minY && !state.dead) { state.dead = true; state.deaths++; if (hum && hum.TakeDamage) hum.TakeDamage(100); }',
@@ -583,7 +583,7 @@ Platformer.build = function (gameOrParent, opts) {
     label('ScoreLabel', 'Coins 0/' + lvl.coinsTotal + '   Score 0', [0.02, 0.02], [0.4, 0.06]);
     label('TimerLabel', '00:00   Deaths 0', [0.02, 0.09], [0.4, 0.06]);
     label('MessageLabel', 'Collect coins!', [0.3, 0.8], [0.4, 0.08]);
-    var win = label('WinLabel', 'YOU WIN! MAMBO DANCE!', [0.25, 0.35], [0.5, 0.12]);
+    var win = label('WinLabel', 'YOU WIN! DANCE!', [0.25, 0.35], [0.5, 0.12]);
     safeSet(win, 'Visible', false);
     var btn = addInst('TextButton', gui, 'RestartButton');
     safeSet(btn, 'Text', 'Restart');
@@ -619,7 +619,7 @@ Platformer.attach = function (engine) {
         }
       });
     }
-    // No avatar-hiding wrapper: rigFor() creates EITHER a skinned Mambo
+    // No avatar-hiding wrapper: rigFor() creates EITHER a skinned
     // OR a box rig per player, never both. Hiding generic avatars would
     // also hide bots on the Performance preset (where the skinned count
     // is capped to 1).

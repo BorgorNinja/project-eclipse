@@ -1,12 +1,12 @@
 /* BloxIt — main integrator: game loop, input, cameras, Play/Stop, HUD, perf wiring.
-   Module load order (index.html): core, physics, perf, gl, render, scripting, network, templates, studio, creator, blocks, main. */
+   Module load order (index.html): core, physics, perf, gl, render, scripting, network, templates, rig, platformer, main. */
 (function () {
   'use strict';
   var BF = window.BF;
   var $ = function (id) { return document.getElementById(id); };
   function startError(msg) { var el = $('startError'); if (el) el.textContent = msg; console.error(msg); }
-  if (!BF || !BF.game) { startError('Engine failed to load (core.js). Serve the bloxit/ folder over http:// or open index.html from disk.'); return; }
-  if (!BF.GL || !BF.Renderer) { startError('WebGL renderer failed to load (gl.js/render.js). Serve the bloxit/ folder over http:// in a WebGL-capable browser.'); return; }
+  if (!BF || !BF.game) { startError('Engine failed to load (core.js). Serve the project folder over http:// or open index.html from disk.'); return; }
+  if (!BF.GL || !BF.Renderer) { startError('WebGL renderer failed to load (gl.js/render.js). Serve the project folder over http:// in a WebGL-capable browser.'); return; }
 
   var game = BF.game;
   var STEP = 1 / 60;
@@ -134,7 +134,7 @@
     if (BF.Perf && BF.Perf.configure) BF.Perf.configure({ shadowDistance: shadowsOn ? PRESETS[qualityPreset].shadowDistance : 0.0001 });
   }
 
-  /* ---------------- Engine API (consumed by Studio UI) ---------------- */
+  /* ---------------- Engine API ---------------- */
   function setSelected(inst) {
     selected = inst || null;
     if (renderer && renderer.setSelected) { try { renderer.setSelected(selected); } catch (e) {} }
@@ -252,24 +252,10 @@
 
   /* ---------------- Place bootstrap ---------------- */
   function bootstrapPlace() {
-    var loaded = false;
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        var data = JSON.parse(raw);
-        loadPlaceData(data);
-        loaded = true;
-        var n = $('savedNote');
-        n.textContent = 'Loaded your saved place from this browser. Studio → New Place resets it.';
-        n.classList.remove('hidden');
-      }
-    } catch (e) { console.warn('Saved place unreadable, building default place.', e); }
-    if (!loaded) {
-      try {
-        if (BF.Templates && BF.Templates.buildDefaultPlace) BF.Templates.buildDefaultPlace(game);
-        else if (BF.Templates && BF.Templates.build) BF.Templates.build('showcase', game);
-      } catch (e) { console.error(e); }
-    }
+      if (BF.Templates && BF.Templates.buildDefaultPlace) BF.Templates.buildDefaultPlace(game);
+      else if (BF.Templates && BF.Templates.build) BF.Templates.build('showcase', game);
+    } catch (e) { console.error(e); }
     if (renderer.sync) renderer.sync();
   }
 
@@ -294,10 +280,10 @@
     // local player and bots in all places/modes. Fresh clones without an
     // imported asset keep the original 7-box avatar.
     try {
-      var modelAsset = BF.Models && (BF.Models.Mambo || (function () {
+      var modelAsset = BF.Models && (function () {
         var names = BF.Models.assetNames ? BF.Models.assetNames() : [];
         return names.length ? BF.Models[names[0]] : null;
-      })());
+      })();
       var skinnedCount = 0;
       for (var rk in rigs) if (rigs[rk] && rigs[rk]._skinned) skinnedCount++;
       // CPU skinning is heavier than boxes: cap concurrent skinned players
@@ -355,7 +341,6 @@
       startError('Play failed: ' + (e && e.message)); return;
     }
     mode = 'play'; acc = 0;
-    $('studioMount').classList.add('hidden');
     $('startScreen').classList.add('hidden');
     $('playerHud').classList.remove('hidden');
     $('chatPanel').classList.remove('hidden');
@@ -364,7 +349,7 @@
     cam.yaw = 0.6; cam.pitch = 0.3; cam.dist = 14; cam.firstPerson = false;
     if (BF.Chat && BF.Chat.clear) { try { BF.Chat.clear(); } catch (e) {} }
     syncChat(true);
-    if (BF.Chat && BF.Chat.post) BF.Chat.post('System', playerName + ' joined BloxIt!');
+    if (BF.Chat && BF.Chat.post) BF.Chat.post('System', playerName + ' joined Project Eclipse!');
     output('info', '▶ Play started — ' + (localRec && localRec.player ? localRec.player.Name : 'Player') + ' spawned.');
     emit({ type: 'playstate', playing: true });
     updateHud(true);
@@ -394,7 +379,6 @@
     $('playerHud').classList.add('hidden');
     $('chatPanel').classList.add('hidden');
     $('touchControls').classList.add('hidden');
-    $('studioMount').classList.remove('hidden');
     if (renderer.sync) renderer.sync();
     if (!silent) { output('info', '■ Play stopped — back in Studio.'); emit({ type: 'playstate', playing: false }); }
     else emit({ type: 'playstate', playing: false });
@@ -848,7 +832,7 @@
       renderer._frameDt = Math.min(0.05, frameMs / 1000);
       // First-person viewmodel is CLIENT-ONLY: hide the local player's
       // skinned body, draw hands/gun near the camera. Remote players keep
-      // their full Mambo rigs (this never touches their rigs).
+      // their full rigs (this never touches their rigs).
       lookVel[0] *= 0.82; lookVel[1] *= 0.82; // mouse delta decays between events
       aimBlend += ((aiming ? 1 : 0) - aimBlend) * Math.min(1, (Math.min(0.05, frameMs / 1000) / ADS.blend));
       if (viewModel) {
@@ -952,7 +936,7 @@
         var fps = st ? Math.round(st.fps) : 0;
         var tierTxt = '';
         if (renderer.getStats) { try { var rs = renderer.getStats(); if (rs && rs.tierCounts) tierTxt = ' · LOD ' + rs.tierCounts.join('/'); } catch (e) {} }
-        chip.textContent = fps + ' fps · ' + (st ? st.frameMs.toFixed(1) : '?') + ' ms' + tierTxt + (mode === 'play' ? '' : ' · STUDIO');
+        chip.textContent = fps + ' fps · ' + (st ? st.frameMs.toFixed(1) : '?') + ' ms' + tierTxt + (mode === 'play' ? '' : ' · MENU');
       }
     }
   }
@@ -967,17 +951,6 @@
   }
   $('btnPlaySolo').addEventListener('click', function () { readStartOptions(); withBotsWanted = 0; startPlay(0); });
   $('btnPlayBots').addEventListener('click', function () { readStartOptions(); if (!withBotsWanted) withBotsWanted = 3; startPlay(withBotsWanted); });
-  $('btnCreator').addEventListener('click', function () {
-    readStartOptions();
-    if (BF.Creator && BF.Creator.open) BF.Creator.open();
-    else startError('Creator module unavailable (creator.js).');
-  });
-  $('btnStudio').addEventListener('click', function () {
-    readStartOptions();
-    $('startScreen').classList.add('hidden');
-    $('studioMount').classList.remove('hidden');
-    output('info', 'Studio ready — insert parts, script them, then press Play.');
-  });
   $('btnLeave').addEventListener('click', function () { stopPlay(false); });
   $('btnCamMode').addEventListener('click', function () { cam.firstPerson = !cam.firstPerson; });
   $('qualitySelect').addEventListener('change', function () { qualityPreset = this.value; applyQuality(qualityPreset); });
@@ -992,37 +965,14 @@
   applyShadows();
   bootstrapPlace();
   bindCanvas();
-  if (BF.Studio && BF.Studio.init) {
-    try { BF.Studio.init($('studioMount'), engine); }
-    catch (e) { startError('Studio UI failed: ' + (e && e.message)); }
-  } else {
-    output('warn', 'Studio UI module unavailable — Play mode still works.');
-  }
-  if (BF.Creator && BF.Creator.init) {
-    try { BF.Creator.init(engine, { readName: function () { return ($('playerNameInput').value || 'Builder'); } }); }
-    catch (e) { startError('Creator failed: ' + (e && e.message)); }
-  }
-  if (BF.Blocks && BF.Blocks.init) {
-    try { BF.Blocks.init(engine); }
-    catch (e) { startError('BlockScript failed: ' + (e && e.message)); }
-  }
   if (BF.Platformer && BF.Platformer.attach) {
     try { BF.Platformer.attach(engine); }
     catch (e) { output('warn', 'Platformer host glue skipped: ' + (e && e.message)); }
   }
-  /* Local model slot: load a user-imported (gitignored) character asset if
-     present. Fresh clones/CI have none — missing script is silent. */
-  if (BF.Models && BF.Models.injectAsset && !BF.Models.Mambo) {
+  /* Local pistol slot (gitignored; CC BY 4.0, credit if shipped). A missing
+     script is silent; the procedural pistol is the fallback. */
+  if (BF.Models && BF.Models.injectAsset) {
     try {
-      BF.Models.injectAsset('assets/models/mambo.js', function () {
-        if (BF.Platformer && BF.Platformer.syncRigVisibility) BF.Platformer.syncRigVisibility(game);
-        // PMX-extracted FP hands are experimental (orientation tuning pending);
-        // procedural hands remain the default until they look right.
-        if (viewModel && BF.ViewModel.useHands && BF.Models.Mambo && renderer._gl && BF.Models.PMX_FP_HANDS) {
-          try { BF.ViewModel.useHands(viewModel, BF.Models.Mambo, renderer._gl, { includeForearm: false, minHandWeight: 0.75 }); }
-          catch (e) {}
-        }
-      });
       // Local CC BY 4.0 9mm pistol GLB asset (gitignored). Fallback = boxes.
       BF.Models.injectAsset('assets/models/pistol.js', function () {
         var asset = BF.Models.Pistol;
@@ -1037,22 +987,10 @@
       });
     } catch (e) {}
   }
-  /* Desktop-app modes (Electron loads index.html?mode=player|studio; browser default = all-in-one) */
-  var URLMODE = '';
-  try { URLMODE = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
-  if (URLMODE === 'player' && BF.Selector && BF.Selector.init) {
-    try { BF.Selector.init(engine); }
-    catch (e) { startError('Game Selector failed: ' + (e && e.message)); }
-  }
-  if (URLMODE === 'studio') {
-    $('startScreen').classList.add('hidden');
-    $('studioMount').classList.remove('hidden');
-    setTimeout(function () { output('info', '🛠 BloxIt Studio — build something amazing, then press Play.'); }, 50);
-  }
   if (BF.Chat && BF.Chat.MessageReceived && BF.Chat.MessageReceived.connect) {
     BF.Chat.MessageReceived.connect(function () { syncChat(); });
   }
   if (renderer.sync) renderer.sync();
   requestAnimationFrame(loop);
-  output('info', 'BloxIt ready. Pick Play or open Studio.');
+  output('info', 'Project Eclipse ready. Pick Play.');
 })();

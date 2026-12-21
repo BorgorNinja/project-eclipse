@@ -3,26 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BloxIt — Build & Play (Roblox-Style Engine)</title>
+<title>Project Eclipse — Fight. Reclaim. Shine.</title>
 <link rel="stylesheet" href="css/main.css">
-<link rel="stylesheet" href="css/studio.css">
-<link rel="stylesheet" href="css/creator.css">
-<link rel="stylesheet" href="css/blocks.css">
-<link rel="stylesheet" href="css/selector.css">
 </head>
 <body>
 <div id="app">
   <!-- 3D viewport (renderer canvas mounts here) -->
   <div id="viewport"></div>
 
-  <!-- Studio UI mounts here (empty during Play) -->
-  <div id="studioMount"></div>
-
   <!-- ============ START / HOME SCREEN ============ -->
   <div id="startScreen">
     <div class="startCard">
-      <div class="logo">BLOX<span>IT</span></div>
-      <div class="tagline">Build worlds. Script anything. Play with friends (and very friendly bots).</div>
+      <div class="logo">PROJECT <span>ECLIPSE</span></div>
+      <div class="tagline">Fight. Reclaim. Shine.</div>
       <div class="nameRow">
         <label for="playerNameInput">Display name</label>
         <input id="playerNameInput" type="text" value="Builder" maxlength="20">
@@ -30,8 +23,6 @@
       <div class="startBtns">
         <button id="btnPlaySolo" class="bigBtn play">&#9654; PLAY SOLO</button>
         <button id="btnPlayBots" class="bigBtn bots">&#9654; PLAY WITH BOTS</button>
-        <button id="btnCreator" class="bigBtn creator">&#127912; CREATE A GAME <small>(kids!)</small></button>
-        <button id="btnStudio" class="bigBtn studio">&#128296; OPEN STUDIO</button>
       </div>
       <div class="optsRow">
         <label>Quality
@@ -52,21 +43,19 @@
         <label class="chk"><input type="checkbox" id="shadowsChk" checked> Shadows</label>
         <label class="chk"><input type="checkbox" id="dynResChk" checked> Dynamic resolution</label>
       </div>
-      <div id="savedNote" class="savedNote hidden"></div>
       <div class="controlsGrid">
-        <b>Play:</b> WASD move &middot; <b>Mouse</b> look (click to lock) &middot; <b>Space</b> jump &middot; <b>Shift</b> sprint &middot; <b>V</b> first/third camera &middot; <b>Wheel</b> zoom &middot; <b>Enter</b> chat &middot; <b>Esc</b> release mouse<br>
-        <b>Studio:</b> <b>Right-drag</b> orbit &middot; <b>Wheel</b> zoom &middot; <b>WASD/QE</b> move camera &middot; <b>Left-click</b> select &middot; <b>1–4</b> tools &middot; <b>F</b> focus &middot; <b>Ctrl+S</b> save place
+        <b>Play:</b> WASD move &middot; <b>Mouse</b> look (click to lock) &middot; <b>Space</b> jump &middot; <b>Shift</b> sprint &middot; <b>V</b> first/third camera &middot; <b>Wheel</b> zoom &middot; <b>Enter</b> chat &middot; <b>Esc</b> release mouse
       </div>
       <div id="startError" class="startError"></div>
-      <div class="footNote">Custom raw-WebGL engine &middot; zero dependencies &middot; runs offline from this folder &middot; saves stay in your browser (localStorage + .bfplace files)</div>
+      <div class="footNote">Raw WebGL engine &middot; zero dependencies &middot; runs offline from this folder &middot; built on BloxIt (MIT)</div>
     </div>
   </div>
 
   <!-- ============ PLAYER HUD (Play mode) ============ -->
   <div id="playerHud" class="hidden">
     <div id="hudTopLeft" class="hudPanel">
-      <span class="hudLogo">BLOX<b>IT</b></span>
-      <button id="btnLeave" class="hudBtn" title="Back to Studio">■ Studio</button>
+      <span class="hudLogo">ECLIPSE</span>
+      <button id="btnLeave" class="hudBtn" title="Back to the menu">■ Menu</button>
       <button id="btnCamMode" class="hudBtn" title="Toggle first/third person (V)">⛶ Camera</button>
       <select id="qualitySelectHud" class="hudSel" title="Quality preset">
         <option value="performance">Performance</option>
@@ -121,10 +110,6 @@
 <script src="js/templates.js"></script>
 <script src="js/rig.js"></script>
 <script src="js/platformer.js"></script>
-<script src="js/studio.js"></script>
-<script src="js/creator.js"></script>
-<script src="js/blocks.js"></script>
-<script src="js/selector.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

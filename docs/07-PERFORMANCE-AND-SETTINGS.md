@@ -26,7 +26,7 @@ core + `js/render.js`) — zero dependencies, runs offline, no external
 shapes are simpler, and dynamic resolution may shrink the picture to
 45% to hold frame rate. **Balanced** is the default everywhere.
 **Ultra** is for strong machines. There is also a **Shadows** checkbox
-(start screen + Studio ribbon): turning shadows off sets the shadow
+(start screen): turning shadows off sets the shadow
 distance to ~0, the single biggest visual shortcut available. And a
 **Dynamic resolution** checkbox (on by default) enables §8 below.
 
@@ -46,7 +46,7 @@ cause visible pop-in as things appear, so the renderer **clamps the
 effective fog end to the current render distance** (`render.js:1222-1232`):
 distant parts fade into fog just before they'd vanish. You rarely notice
 the cut — you just notice the world ends in mist. (Your Lighting
-`FogStart`/`FogEnd`/`FogColor` from doc 06 still control the look; the
+`FogStart`/`FogEnd`/`FogColor` still control the look; the
 *effective* end is `min(FogEnd, renderDistance)`.)
 
 ## 4. LOD tiers — far things get simpler shapes
@@ -144,7 +144,7 @@ If the machine falls so far behind that debt would remain, the debt is
 the "spiral of death" where slow frames cause more steps cause slower
 frames. The game may slow down briefly under extreme load, but it never
 locks up chasing its own tail. Scripts' `wait()`/Heartbeat ride on this
-same 60 Hz step (doc 05).
+same 60 Hz step.
 
 ## 11. Advice for builders (keep it fast)
 
@@ -175,8 +175,8 @@ The tiny readout in the corner (the perf chip, always visible) shows
 something like:
 
 ```
-60 fps · 16.7 ms · LOD 120/40/8/0 · STUDIO
-        └─ frame time   └─ tier counts   └─ mode (in Studio)
+60 fps · 16.7 ms · LOD 120/40/8/0 · MENU
+        └─ frame time   └─ tier counts   └─ mode (menu or play)
 ```
 
 - **fps / ms:** frames per second and average frame time. 60 fps /
@@ -184,7 +184,7 @@ something like:
 - **LOD counts:** parts in FULL / NEAR / MID / CULLED tiers right now.
   A huge CULLED number is normal in a big world — it's the savings
   working.
-- **STUDIO:** appended when you're editing rather than playing.
+- **MENU:** appended when you're on the menu rather than playing.
 
 **If it's laggy:** (1) switch the Quality preset down to Performance,
 (2) untick **Shadows**, (3) make sure Dynamic resolution is on,

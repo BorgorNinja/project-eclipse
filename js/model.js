@@ -672,9 +672,9 @@ Models.createSkinRig = function (R, GLM, asset, opts) {
 /* Classic <script> injection works from file:// and app.asar without CORS.
    Missing file is silent (fresh clones / CI never ship the asset). */
 Models.injectAsset = function (path, cb) {
-  if (typeof document === 'undefined') { if (cb) cb(false); return false; }
+  if (typeof document === 'undefined' || !path) { if (cb) cb(false); return false; }
   var s = document.createElement('script');
-  s.src = path || 'assets/models/mambo.js';
+  s.src = path;
   s.async = true;
   s.onload = function () { if (cb) cb(true); };
   s.onerror = function () { if (cb) cb(false); };
