@@ -794,7 +794,7 @@
     });
     Object.keys(rigs).forEach(function (k) {
       if (!alive[k]) {
-        var rig = rigs[delete rigs[k]]; delete rigPhase[k];
+        var rig = rigs[k]; delete rigs[k]; delete rigPhase[k];
         disposeRig(rig);
       }
     });
