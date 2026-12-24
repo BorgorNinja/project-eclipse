@@ -18,3 +18,14 @@ assets/models/*
 
 # Operator packages are committed on purpose and checked by scripts/validate-assets.js.
 !assets/operators/**/*.glb
+
+# CC0 KayKit Adventurers humans are committed on purpose (see assets/humans-cc0/kaykit-adventurers-1.0/SOURCE.md).
+!assets/humans-cc0/**/*.glb
+
+# Native Java/Gradle build outputs and local cache.
+native/build/
+native/.gradle/
+
+# Python bytecode caches.
+__pycache__/
+*.pyc

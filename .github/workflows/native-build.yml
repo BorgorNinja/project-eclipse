@@ -1,0 +1,74 @@
+name: Native build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Builds the native Java/LWJGL port in native/ on each target OS.
+# The fat jar embeds the LWJGL natives of the OS it was built on
+# (see native/build.gradle), so Linux and Windows artifacts are
+# produced separately and are not interchangeable.
+#
+# Requires the Gradle wrapper to be committed (native/gradlew,
+# native/gradlew.bat, native/gradle/wrapper/) — generate it once
+# with `gradle wrapper` in native/ if it is missing. The preflight
+# step below fails loudly with instructions instead of letting the
+# build step die with an obscure "no such file" error.
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: linux
+          - os: windows-latest
+            label: windows
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Gradle wrapper is committed
+        shell: bash
+        run: |
+          if [ ! -f native/gradlew ] || [ ! -f native/gradlew.bat ]; then
+            echo "::error::Gradle wrapper not found (native/gradlew and/or native/gradlew.bat missing)."
+            echo "Generate and commit it once from native/ with: gradle wrapper (then chmod +x gradlew)."
+            exit 1
+          fi
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Make Gradle wrapper executable (Linux)
+        if: matrix.label == 'linux'
+        working-directory: native
+        run: chmod +x gradlew
+
+      - name: Build and test (Linux)
+        if: matrix.label == 'linux'
+        working-directory: native
+        run: ./gradlew build test
+
+      - name: Build and test (Windows)
+        if: matrix.label == 'windows'
+        working-directory: native
+        run: .\gradlew.bat build test
+
+      - name: Upload fat jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-eclipse-native-${{ matrix.label }}
+          path: native/build/libs/*-all.jar
+          if-no-files-found: error
+          retention-days: 14

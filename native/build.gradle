@@ -1,0 +1,151 @@
+// Project Eclipse — native build (Java 21 + LWJGL 3.3.3, Groovy DSL).
+//
+// Layout expected by the other workers:
+//   native/src/main/java/eclipse/Main.java   (package eclipse; class Main)
+//   assets live in the repo root: <repo>/assets/operators/**.glb
+//
+// Run:  gradle run          (working dir = repo root, see `run` task below)
+// Jar:  gradle jar          (fat jar *-all.jar, Main-Class: eclipse.Main)
+//   or: gradle fatJar       (alias for the fat `jar` task)
+
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'eclipse'
+version = '1.0.0'
+description = 'Project Eclipse — native Java/LWJGL port'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+application {
+    mainClass = 'eclipse.Main'
+}
+
+compileJava {
+    options.encoding = 'UTF-8'
+}
+
+// ---------------------------------------------------------------------------
+// LWJGL 3.3.3 — core / glfw / opengl / openal / nanovg / stb + per-OS natives.
+//
+// Natives resolution follows the standard LWJGL Gradle snippet: the
+// classifier is derived from os.name / os.arch of the *build* machine, so
+// `gradle run` / `gradle jar` on Linux picks up natives-linux, on Windows
+// natives-windows, etc. The fat jar therefore contains natives for the
+// platform it was built on (rebuild on the target OS to retarget).
+// ---------------------------------------------------------------------------
+def lwjglVersion = project.findProperty('lwjglVersion') ?: '3.3.3'
+
+def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def osArch = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
+def isArm = osArch.contains('aarch64') || osArch.contains('arm')
+def lwjglPlatform
+if (osName.contains('windows')) {
+    if (isArm) {
+        lwjglPlatform = 'natives-windows-arm64'
+    } else if (osArch.contains('x86') && !osArch.contains('64')) {
+        lwjglPlatform = 'natives-windows-x86'
+    } else {
+        lwjglPlatform = 'natives-windows'
+    }
+} else if (osName.contains('mac')) {
+    lwjglPlatform = isArm ? 'natives-macos-arm64' : 'natives-macos'
+} else if (osName.contains('linux')) {
+    lwjglPlatform = isArm ? 'natives-linux-arm64' : 'natives-linux'
+} else {
+    // Unknown OS: fall back to Linux; LWJGL will fail loudly at startup
+    // rather than silently, which is preferable during development.
+    lwjglPlatform = 'natives-linux'
+}
+
+// Exposed for the lead / other workers to log or assert against.
+project.ext.lwjglPlatform = lwjglPlatform
+
+dependencies {
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-nanovg', 'lwjgl-stb'].each { module ->
+        implementation "org.lwjgl:${module}:${lwjglVersion}"
+        // Natives are runtime-only: the Java stubs above are all that
+        // compilation needs; LWJGL extracts the matching .so/.dll/.dylib
+        // from these jars at startup (SharedLibraryLoader).
+        runtimeOnly "org.lwjgl:${module}:${lwjglVersion}:${lwjglPlatform}"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// `gradle run`: launch from the repo root (the parent of native/), so asset
+// paths resolve naturally:
+//   - "<repo>/assets/operators/…"   (relative to the working dir)
+//   - "../assets/operators/…"       (relative to native/, if code was
+//                                    written assuming the project dir)
+// Both are passed explicitly as system properties so Main/assets code does
+// not have to guess: eclipse.repoRoot and eclipse.assetsDir.
+// ---------------------------------------------------------------------------
+tasks.named('run') {
+    // native/ is a subdir of the repo root, so the parent dir is the root.
+    def repoRoot = projectDir.parentFile
+    workingDir = repoRoot
+    systemProperty 'eclipse.repoRoot', repoRoot.absolutePath
+    systemProperty 'eclipse.assetsDir', new File(repoRoot, 'assets').absolutePath
+    // macOS needs the first thread to own the GLFW window; harmless to
+    // scope it so Linux/Windows runs stay on the default threading model.
+    if (osName.contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Fat jar: `jar` produces a single runnable artifact with all runtime
+// dependencies (including the host-platform LWJGL natives) unpacked.
+// `fatJar` is a convenience alias task that depends on it:
+//   gradle jar     -> build/libs/project-eclipse-native-1.0.0-all.jar  (fat)
+//   gradle fatJar  -> same artifact
+//   java -jar build/libs/project-eclipse-native-1.0.0-all.jar
+// ---------------------------------------------------------------------------
+tasks.named('jar') {
+    archiveClassifier.set('all')
+    manifest {
+        attributes(
+            'Main-Class': 'eclipse.Main',
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.version
+        )
+    }
+    // Include the compiled classes/resources plus every runtime jar
+    // (dependencies and natives) unpacked into the archive root.
+    from(sourceSets.main.output)
+    dependsOn configurations.runtimeClasspath
+    from {
+        configurations.runtimeClasspath.filter { it.name.endsWith('.jar') }.collect { zipTree(it) }
+    }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.EC'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register('fatJar') {
+    group = 'build'
+    description = 'Builds the fat (runnable) jar — alias for the `jar` task'
+    dependsOn tasks.named('jar')
+}
+
+// ---------------------------------------------------------------------------
+// Tests — JUnit 5 (pure-logic tests in src/test/java/eclipse/, no LWJGL
+// natives needed at test runtime beyond the normal testRuntime classpath).
+// ---------------------------------------------------------------------------
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

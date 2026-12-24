@@ -1,0 +1,4 @@
+// Project Eclipse — native (Java/LWJGL) subproject.
+// This settings file is standalone: the JS/web project in the parent
+// directory is untouched and is not part of this Gradle build.
+rootProject.name = 'project-eclipse-native'
