@@ -998,6 +998,8 @@ public final class Renderer {
             throw new IllegalArgumentException(
                     "modelMatrix must be float[16], got float[" + modelMatrix.length + "]");
         }
+        glEnable(GL_DEPTH_TEST);
+        glDepthMask(true);
         glUseProgram(program);
         glUniformMatrix4fv(locModel, false, modelMatrix);
         glUniformMatrix4fv(locView, false, viewMatrix);
@@ -1084,6 +1086,8 @@ public final class Renderer {
         }
         System.arraycopy(jointMatrices, 0, skinUpload, 0, jointCount * 16);
 
+        glEnable(GL_DEPTH_TEST);
+        glDepthMask(true);
         glUseProgram(skinnedProgram);
         glUniformMatrix4fv(skinLocModel, false, modelMatrix);
         glUniformMatrix4fv(skinLocView, false, viewMatrix);
@@ -1139,6 +1143,8 @@ public final class Renderer {
         if (gridMesh == null) {
             throw new IllegalStateException("ground grid mesh missing; was init() called?");
         }
+        glEnable(GL_DEPTH_TEST);
+        glDepthMask(true);
         glUseProgram(gridProgram);
         glUniformMatrix4fv(gridLocModel, false, modelMatrix);
         glUniformMatrix4fv(gridLocView, false, viewMatrix);

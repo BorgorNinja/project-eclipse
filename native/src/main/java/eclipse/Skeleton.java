@@ -588,6 +588,28 @@ public final class Skeleton {
         }
     }
 
+    /**
+     * Copies the model-space world matrix (column-major {@code float[16]},
+     * updated by the most recent {@link #computeJointMatrices(float[])} call)
+     * for {@code bone} into {@code out16}.
+     *
+     * @return {@code true} if {@code bone} exists on this skeleton, {@code false} otherwise
+     */
+    public boolean copyWorldMatrix(String bone, float[] out16) {
+        if (bone == null || out16 == null || out16.length < 16) {
+            return false;
+        }
+        Integer joint = template.jointIndexByName.get(bone);
+        Integer nodeIdx = joint != null
+                ? template.jointNodeIndices[joint]
+                : template.nodeIndexByName.get(bone);
+        if (nodeIdx == null) {
+            return false;
+        }
+        System.arraycopy(worldScratch, nodeIdx * 16, out16, 0, 16);
+        return true;
+    }
+
     /** Local matrix (column-major, 16 at {@code out[off]}) = T * R(quat) * S(current scale; bind until setLocalScale). */
     private void composeLocal(int node, float[] out, int off) {
         float tx = translations[node * 3 + 0];

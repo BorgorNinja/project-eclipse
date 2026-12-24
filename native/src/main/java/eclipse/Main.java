@@ -405,25 +405,26 @@ public class Main {
     private boolean hudInitialized;
     private boolean audioInitialized;
     private boolean cleanedUp;
+    private String inspectOutDir;
 
-    private Player player;
-    private Bots bots;
+    Player player;
+    Bots bots;
     /**
      * Mesh drawn for every bot; null if it failed to load. This is the
      * skinned human-pack mesh when one loaded (see {@link #skinnedModel}),
      * otherwise the static placeholder operator mesh.
      */
-    private Renderer.Mesh botMesh;
+    Renderer.Mesh botMesh;
     /** Skinned human model (mesh + skeleton template), or null on the static fallback path. */
-    private GlbLoader.SkinnedModel skinnedModel;
+    GlbLoader.SkinnedModel skinnedModel;
     /** Bind-pose skeleton template of {@link #skinnedModel}; null on the static fallback path. */
-    private Skeleton skeletonTemplate;
+    Skeleton skeletonTemplate;
     /**
      * True when {@link #botMesh} is a KayKit human-pack mesh (facing local
      * +Z, see {@link #BOT_YAW_OFFSET}); false for the placeholder operator
      * mesh (facing -Z). Set on both human load paths in {@link #loadBotMesh}.
      */
-    private boolean botMeshIsHuman;
+    boolean botMeshIsHuman;
     /**
      * GL texture id of the skinned human model's embedded base-color PNG
      * (see {@link GlbLoader.SkinnedModel#baseColorPng()}), uploaded once in
@@ -431,11 +432,11 @@ public class Main {
      * Bound via {@link Renderer#setActiveTexture(int)} before each skinned
      * bot draw and deleted in {@link #cleanup()}.
      */
-    private int botTextureId;
+    int botTextureId;
     /** Clip player for the human pack (real clips, procedural fallback per state). */
-    private AnimationPlayer animationPlayer;
+    AnimationPlayer animationPlayer;
     /** Reused joint-matrix buffer, {@code jointCount * 16} when a skeleton is loaded. */
-    private float[] jointMatrices = new float[0];
+    float[] jointMatrices = new float[0];
     /** One poseable Skeleton instance per bot (identity-keyed: Bot has no equals). */
     private final Map<Bots.Bot, Skeleton> botSkeletons = new IdentityHashMap<>();
     /**
@@ -454,12 +455,14 @@ public class Main {
     /** Crossfade duration after an anim-state change: 0.12 s. */
     private static final long POSE_BLEND_NANOS = 120_000_000L;
     /** Procedural box used for the first-person fist viewmodel; null if creation failed. */
-    private Renderer.Mesh fistMesh;
+    Renderer.Mesh fistMesh;
     /** Reused scratch model matrix for the fist viewmodel draw. */
     private final float[] fistModelMatrix = new float[16];
     /** Scratch matrices for the per-bot held-gun prop (unit cube via fistMesh). */
     private final float[] gunModelMatrix = new float[16];
     private final float[] gunLocalMatrix = new float[16];
+    private final float[] handWorldMatrix = new float[16];
+    private final float[] gunOffsetMatrix = new float[16];
     /** Countdown to the next player punch; 0 = punch ready. */
     private float playerMeleeCooldown;
     /** Seconds since the last player punch (drives the thrust animation). */
@@ -486,8 +489,8 @@ public class Main {
 
     private int windowWidth = WINDOW_WIDTH;
     private int windowHeight = WINDOW_HEIGHT;
-    private int framebufferWidth = WINDOW_WIDTH;
-    private int framebufferHeight = WINDOW_HEIGHT;
+    int framebufferWidth = WINDOW_WIDTH;
+    int framebufferHeight = WINDOW_HEIGHT;
 
     // Callbacks must be freed explicitly before glfwDestroyWindow.
     private GLFWErrorCallback errorCallback;
@@ -525,6 +528,17 @@ public class Main {
 
     public static void main(String[] args) {
         Main main = new Main();
+        if (args != null) {
+            for (int i = 0; i < args.length; i++) {
+                if ("--inspect".equals(args[i])) {
+                    main.inspectOutDir = (i + 1 < args.length && !args[i + 1].startsWith("--"))
+                            ? args[++i]
+                            : "build/inspect";
+                } else if (args[i].startsWith("--inspect=")) {
+                    main.inspectOutDir = args[i].substring("--inspect=".length());
+                }
+            }
+        }
         main.run();
     }
 
@@ -532,7 +546,11 @@ public class Main {
         instance = this;
         try {
             init();
-            loop();
+            if (inspectOutDir != null) {
+                ModelInspector.run(this, inspectOutDir);
+            } else {
+                loop();
+            }
         } finally {
             cleanup();
         }
@@ -576,7 +594,9 @@ public class Main {
 
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1); // VSync
-        glfwShowWindow(window);
+        if (inspectOutDir == null) {
+            glfwShowWindow(window);
+        }
 
         // Framebuffer size may differ from window size on HiDPI displays.
         queryFramebufferSize();
@@ -588,7 +608,9 @@ public class Main {
         GL11.glViewport(0, 0, framebufferWidth, framebufferHeight);
 
         // Raw mouse capture for FPS look behaviour.
-        setMouseCaptured(true);
+        if (inspectOutDir == null) {
+            setMouseCaptured(true);
+        }
 
         initGameObjects();
     }
@@ -861,7 +883,7 @@ public class Main {
      *
      * @return the new GL texture id, or 0 if no texture was uploaded
      */
-    private static int uploadBotBaseColorTexture(byte[] png, Path source) {
+    static int uploadBotBaseColorTexture(byte[] png, Path source) {
         if (png == null || png.length == 0) {
             return 0;
         }
@@ -1000,7 +1022,7 @@ public class Main {
      * has no clip for) compose over the bind pose. Never throws: on failure
      * an empty player is returned and every state uses the procedural pose.
      */
-    private static AnimationPlayer buildAnimationPlayer(Path glb, Skeleton template) {
+    static AnimationPlayer buildAnimationPlayer(Path glb, Skeleton template) {
         AnimationPlayer player = new AnimationPlayer();
         try {
             byte[] bytes = Files.readAllBytes(glb);
@@ -1429,9 +1451,13 @@ public class Main {
         }
     }
 
-    private void render() {
+    void render() {
         syncGameStateSize();
 
+        // Hud.render() (NanoVG) disables GL_DEPTH_TEST at frame end; ensure
+        // depth writes and depth testing are active before clearing and 3D draws.
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glDepthMask(true);
         GL11.glClearColor(0.05f, 0.07f, 0.10f, 1.0f);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 
@@ -1537,23 +1563,15 @@ public class Main {
                     Renderer.setActiveTexture(botTextureId);
                     Renderer.renderSkinned(botMesh, skeleton, jointMatrices,
                             botModelMatrix, 1.0f, 1.0f, 1.0f);
-                    // Held-gun prop while firing/reloading/crouched: gear
-                    // meshes are filtered out, so draw a dark box gun at the
-                    // aimed-hand position in model space (local +Z = facing,
-                    // hand.r bind area ~(-0.30, 1.35, 0.45) in GLB units).
+                    // Held-gun prop while firing/reloading/crouched: attached to
+                    // the posed right handslot/hand bone when available so it tracks
+                    // the arm instead of floating across the head.
                     if (bot.isAlive() && fistMesh != null
                             && (AnimationPlayer.STATE_GUNFIRE.equals(state)
                                 || AnimationPlayer.STATE_RELOAD.equals(state)
                                 || AnimationPlayer.STATE_CROUCH.equals(state))) {
-                        Arrays.fill(gunLocalMatrix, 0.0f);
-                        gunLocalMatrix[0] = 0.09f;
-                        gunLocalMatrix[5] = 0.13f;
-                        gunLocalMatrix[10] = 0.80f;
-                        gunLocalMatrix[12] = -0.30f;
-                        gunLocalMatrix[13] = 1.35f;
-                        gunLocalMatrix[14] = 0.45f;
-                        gunLocalMatrix[15] = 1.0f;
-                        Skeleton.multiply(botModelMatrix, 0, gunLocalMatrix, 0, gunModelMatrix, 0);
+                        buildBotGunModelMatrix(skeleton, botModelMatrix,
+                                handWorldMatrix, gunOffsetMatrix, gunLocalMatrix, gunModelMatrix);
                         Renderer.setActiveTexture(0);
                         Renderer.render(fistMesh, gunModelMatrix, 0.16f, 0.16f, 0.18f);
                         if (botTextureId != 0) {
@@ -1588,7 +1606,7 @@ public class Main {
     }
 
     /** Standard OpenGL perspective matrix, column-major float[16]. */
-    private static void buildProjectionMatrix(float[] m, float aspect) {
+    static void buildProjectionMatrix(float[] m, float aspect) {
         float f = (float) (1.0 / Math.tan(Math.toRadians(FOV_Y_DEGREES * 0.5)));
         Arrays.fill(m, 0.0f);
         m[0] = f / aspect;
@@ -1653,7 +1671,7 @@ public class Main {
      * {@code (sin yawTotal, 0, cos yawTotal)} onto the bot&rarr;player
      * direction; the -Z-facing placeholder passes 0 and is unchanged.
      */
-    private static void buildBotModelMatrix(float[] m, Bots.Bot bot, Player target,
+    static void buildBotModelMatrix(float[] m, Bots.Bot bot, Player target,
                                             float modelScale, float yawOffset) {
         float yaw = bot.yaw;
         if (target != null) {
@@ -1684,6 +1702,38 @@ public class Main {
     }
 
     /**
+     * Builds the world model matrix for a bot's held-gun box, attached to
+     * {@code handslot.r} (barrel along +X in KayKit handslot space) when
+     * present on {@code skeleton}, otherwise placed at chest/hand height.
+     */
+    static void buildBotGunModelMatrix(Skeleton skeleton, float[] botModelMatrix,
+                                       float[] handWorldScratch, float[] offsetScratch,
+                                       float[] localScratch, float[] outModelMatrix) {
+        if (skeleton != null && skeleton.copyWorldMatrix("handslot.r", handWorldScratch)) {
+            Arrays.fill(offsetScratch, 0.0f);
+            offsetScratch[0] = 0.48f;
+            offsetScratch[5] = 0.11f;
+            offsetScratch[10] = 0.08f;
+            offsetScratch[12] = 0.16f;
+            offsetScratch[13] = 0.04f;
+            offsetScratch[14] = 0.0f;
+            offsetScratch[15] = 1.0f;
+            Skeleton.multiply(handWorldScratch, 0, offsetScratch, 0, localScratch, 0);
+            Skeleton.multiply(botModelMatrix, 0, localScratch, 0, outModelMatrix, 0);
+            return;
+        }
+        Arrays.fill(localScratch, 0.0f);
+        localScratch[0] = 0.08f;
+        localScratch[5] = 0.11f;
+        localScratch[10] = 0.48f;
+        localScratch[12] = -0.27f;
+        localScratch[13] = 0.96f;
+        localScratch[14] = 0.56f;
+        localScratch[15] = 1.0f;
+        Skeleton.multiply(botModelMatrix, 0, localScratch, 0, outModelMatrix, 0);
+    }
+
+    /**
      * Column-major model matrix for a bot's contact-shadow blob:
      * {@code translate(bot.x, 0.02, bot.z) · scale(1.2, 1, 1.2)}.
      * Renderer’s blob quad is 1×1 m in XZ centred at the origin, so the
@@ -1692,7 +1742,7 @@ public class Main {
      * keeps the blob on the ground regardless of the bot’s feetY, and the
      * blob is radially symmetric so no yaw is needed.
      */
-    private static void buildShadowBlobMatrix(float[] m, Bots.Bot bot) {
+    static void buildShadowBlobMatrix(float[] m, Bots.Bot bot) {
         float s = 1.2f;
         m[0] = s;     m[1] = 0.0f;  m[2] = 0.0f;  m[3] = 0.0f;
         m[4] = 0.0f;  m[5] = 1.0f;  m[6] = 0.0f;  m[7] = 0.0f;
@@ -1716,9 +1766,15 @@ public class Main {
      *
      * @return true if a clip was sampled, false for a procedural pose
      */
-    private boolean applyAnimState(String state, float time, float speedNorm,
+    boolean applyAnimState(String state, float time, float speedNorm,
                                    Skeleton skeleton) {
-        if (animationPlayer == null || skeleton == null || state == null) {
+        return applyAnimStateWithPlayer(animationPlayer, state, time, speedNorm, skeleton);
+    }
+
+    static boolean applyAnimStateWithPlayer(AnimationPlayer player, String state,
+                                            float time, float speedNorm,
+                                            Skeleton skeleton) {
+        if (player == null || skeleton == null || state == null) {
             return false;
         }
         String[] candidates;
@@ -1778,19 +1834,19 @@ public class Main {
             }
         }
         for (String name : candidates) {
-            AnimationPlayer.Clip clip = animationPlayer.getClip(name);
+            AnimationPlayer.Clip clip = player.getClip(name);
             if (clip != null) {
-                boolean posed = animationPlayer.applyClip(clip, time, skeleton, loop);
+                boolean posed = player.applyClip(clip, time, skeleton, loop);
                 if (posed) {
-                    applyWeightOverlayIfNeeded(state, time, speedNorm, skeleton);
+                    applyWeightOverlayIfNeeded(player, state, time, speedNorm, skeleton);
                 }
                 return posed;
             }
         }
-        boolean posed = animationPlayer.applyState(state, time, speedNorm, skeleton);
+        boolean posed = player.applyState(state, time, speedNorm, skeleton);
         // applyState poses either way (clip or procedural); false only means
         // the pose was procedural, so the overlay still applies on top of it.
-        applyWeightOverlayIfNeeded(state, time, speedNorm, skeleton);
+        applyWeightOverlayIfNeeded(player, state, time, speedNorm, skeleton);
         return posed;
     }
 
@@ -1798,12 +1854,13 @@ public class Main {
      * Weight overlay for the locomotion/punch states, applied on top of the
      * pose just sampled by {@link #applyAnimState}. Other states are untouched.
      */
-    private void applyWeightOverlayIfNeeded(String state, float time, float speedNorm,
-                                            Skeleton skeleton) {
+    private static void applyWeightOverlayIfNeeded(AnimationPlayer player, String state,
+                                                   float time, float speedNorm,
+                                                   Skeleton skeleton) {
         if (AnimationPlayer.STATE_RUN.equals(state)
                 || AnimationPlayer.STATE_WALK.equals(state)
                 || AnimationPlayer.STATE_MELEE.equals(state)) {
-            animationPlayer.applyWeightOverlay(state, time, speedNorm, skeleton);
+            player.applyWeightOverlay(state, time, speedNorm, skeleton);
         }
     }
 

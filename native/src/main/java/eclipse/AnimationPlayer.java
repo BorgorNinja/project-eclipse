@@ -1483,9 +1483,9 @@ public final class AnimationPlayer {
         float phase = (float) (Math.PI * 2.0 * t / period);
         float s = (float) Math.sin(phase); // >0: left leg forward (procedural convention)
 
-        // Forward torso lean: combined envelope split evenly spine/chest
-        // (+pitch about local X tips the up-vector toward +Z = forward).
-        float lean = (0.10f + 0.14f * effSpeed) * scale;
+        // Forward torso lean: keep moderate so authored Running_A forward
+        // lean does not stack into an exaggerated hunch (+pitch tips +Y toward +Z).
+        float lean = (0.07f + 0.07f * effSpeed) * scale;
         applyOverlayDelta(skeleton, L_SPINE, pitchQuat(lean * 0.5f));
         applyOverlayDelta(skeleton, L_CHEST, pitchQuat(lean * 0.5f));
 
@@ -2130,11 +2130,51 @@ public final class AnimationPlayer {
         b.rot(L_SPINE, pitchQuat(0.18f));
         b.rot(L_CHEST, pitchQuat(0.10f + sway));
         b.rot(L_HEAD, pitchQuat(-0.14f));                              // counter-lean: gaze forward
-        // Arms hang forward/down, elbows bent (guard); slight swing if crouch-walking.
-        b.rot(L_UPPER_ARM_L, multiplyQuat(pitchQuat(0.35f - sL * 0.18f), rollQuat(-0.10f)));
-        b.rot(L_UPPER_ARM_R, multiplyQuat(pitchQuat(0.35f - sR * 0.18f), rollQuat(0.10f)));
-        b.rot(L_FOREARM_L, pitchQuat(0.55f));
-        b.rot(L_FOREARM_R, pitchQuat(0.55f));
+        // Arms in a lowered forward guard stance. On T-pose bind rigs (like
+        // KayKit, where bind local +Y points outward along +/-X), lower from
+        // T-pose in parent chest space and bend elbows around local Z; on
+        // arms-down rigs (synthetic test fixtures), use local pitch/roll.
+        applyCrouchArmPose(b, L_UPPER_ARM_L, L_FOREARM_L, true, sL);
+        applyCrouchArmPose(b, L_UPPER_ARM_R, L_FOREARM_R, false, sR);
+    }
+
+    private void applyCrouchArmPose(PoseBuffer b, String logicalUpper, String logicalForearm,
+                                    boolean left, float swing) {
+        float[] bind = null;
+        for (String alias : aliasesFor(logicalUpper)) {
+            bind = bindQuatFor(alias);
+            if (bind != null) {
+                break;
+            }
+        }
+        if (bind != null && isHorizontalTPoseBind(bind)) {
+            float sign = left ? -1.0f : 1.0f;
+            float[] parentDelta = multiplyQuat(
+                    pitchQuat(-0.45f - swing * 0.16f),
+                    rollQuat(sign * 0.98f));
+            float[] localDelta = multiplyQuat(conjugateQuat(bind), multiplyQuat(parentDelta, bind));
+            b.rot(logicalUpper, localDelta);
+            b.rot(logicalForearm, rollQuat(sign * 0.85f));
+        } else {
+            float roll = left ? -0.10f : 0.10f;
+            b.rot(logicalUpper, multiplyQuat(pitchQuat(0.35f - swing * 0.18f), rollQuat(roll)));
+            b.rot(logicalForearm, pitchQuat(0.55f));
+        }
+    }
+
+    private static boolean isHorizontalTPoseBind(float[] q) {
+        // Rotate local +Y (0, 1, 0) by unit quaternion q; T-pose arms point along +/-X.
+        float len = (float) Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+        if (len < 1e-6f) {
+            return false;
+        }
+        float x = q[0] / len;
+        float y = q[1] / len;
+        float z = q[2] / len;
+        float w = q[3] / len;
+        float dirX = 2.0f * (x * y - z * w);
+        float dirY = 1.0f - 2.0f * (x * x + z * z);
+        return Math.abs(dirX) > 0.65f && Math.abs(dirY) < 0.5f;
     }
 
     private void poseJumpImpl(PoseBuffer b, float t) {
